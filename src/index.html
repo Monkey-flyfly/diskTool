@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磁盘文件夹迁移工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-wrapper input::placeholder {
+            color: #aaa;
+        }
+
+        .input-wrapper input:disabled {
+            background-color: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+
+        .log-section {
+            margin-top: 30px;
+        }
+
+        .log-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-box {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .log-box::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-box::-webkit-scrollbar-track {
+            background: #2d2d2d;
+            border-radius: 4px;
+        }
+
+        .log-box::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        .log-box::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+
+        .log-message {
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .log-info {
+            color: #4fc3f7;
+        }
+
+        .log-success {
+            color: #81c784;
+        }
+
+        .log-error {
+            color: #e57373;
+        }
+
+        .log-warning {
+            color: #ffb74d;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 12px 30px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-text {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #9e9e9e;
+        }
+
+        .status-dot.idle {
+            background: #9e9e9e;
+        }
+
+        .status-dot.working {
+            background: #ff9800;
+            animation: pulse 1s infinite;
+        }
+
+        .status-dot.error {
+            background: #f44336;
+        }
+
+        .status-dot.success {
+            background: #4caf50;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .info-box {
+            background: #f0f7ff;
+            border: 1px solid #b3d4ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h4 {
+            color: #1976d2;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+            font-size: 13px;
+        }
+
+        .info-box li {
+            margin-bottom: 4px;
+        }
+
+        .warning-box {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .warning-box h4 {
+            color: #f57c00;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .warning-box p {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .path-preview {
+            margin-top: 10px;
+            padding: 10px 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #666;
+            display: none;
+        }
+
+        .path-preview.show {
+            display: block;
+        }
+
+        .resolved-path {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #2e7d32;
+            display: none;
+        }
+
+        .resolved-path.show {
+            display: block;
+        }
+
+        .resolved-path span {
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .enhanced-badge {
+            display: none;
+            background: #4caf50;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-left: 10px;
+        }
+
+        .enhanced .enhanced-badge {
+            display: inline-block;
+        }
+
+        /* 确认对话框样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+
+        .modal h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .modal-content {
+            margin-bottom: 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .modal-path {
+            background: #f5f5f5;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            word-break: break-all;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-buttons .btn {
+            padding: 10px 20px;
+        }
+
+        /* 进度条样式 */
+        .progress-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .progress-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .progress-percent {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .progress-bar-wrapper {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 5px;
+        }
+
+        .progress-detail {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="appContainer">
+        <div class="header">
+            <h1>📁 磁盘文件夹迁移工具 <span class="enhanced-badge">增强版</span></h1>
+            <p id="headerSubtitle">将文件夹迁移到其他磁盘，通过创建符号链接释放空间</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <h4>💡 使用说明</h4>
+                <ul>
+                    <li>输入或粘贴要迁移的文件夹路径</li>
+                    <li>输入迁移目标路径</li>
+                    <li>点击"开始迁移"，工具会自动完成移动和符号链接创建</li>
+                    <li>迁移完成后，原路径访问不受影响</li>
+                </ul>
+            </div>
+
+            <div class="warning-box">
+                <h4>⚠️ 注意事项</h4>
+                <p>此工具需要以管理员身份运行才能创建符号链接。请确保已关闭占用源文件夹的程序，并建议提前备份重要数据。</p>
+            </div>
+
+            <div class="form-group">
+                <label>迁移文件夹（源路径）</label>
+                <div class="input-wrapper">
+                    <input type="text" id="sourcePath" placeholder="例如: C:\Users\Administrator\AppData\Local\Temp">
+                    <button class="btn btn-secondary" onclick="fillExample('source')">示例</button>
+                </div>
+                <div class="path-preview" id="sourcePreview"></div>
+            </div>
+
+            <div class="form-group">
+                <label>迁移目标路径</label>
+                <div class="input-wrapper">
+                    <input type="text" id="targetPath" placeholder="例如: D:\MigratedFolders\Temp">
+                    <button class="btn btn-secondary" onclick="fillExample('target')">示例</button>
+                </div>
+                <div class="path-preview" id="targetPreview"></div>
+                <div class="resolved-path" id="resolvedPath"></div>
+            </div>
+
+            <button class="btn btn-primary" id="migrateBtn" onclick="startMigration()">
+                🚀 开始迁移
+            </button>
+
+            <!-- 进度条 -->
+            <div class="progress-section" id="progressSection" style="display: none;">
+                <div class="progress-header">
+                    <span class="progress-title">迁移进度</span>
+                    <span class="progress-percent" id="progressPercent">0%</span>
+                </div>
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="progress-detail" id="progressDetail">准备中...</div>
+            </div>
+
+            <div class="log-section">
+                <h3>📋 日志输出</h3>
+                <div class="log-box" id="logBox">
+                    <div class="log-message log-info">等待开始迁移...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span class="status-text" id="statusText">就绪</span>
+            <div class="status-indicator">
+                <div class="status-dot idle" id="statusDot"></div>
+                <span id="statusLabel">空闲</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            磁盘文件夹迁移工具 v2.2
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <h3>⚠️ 确认迁移</h3>
+            <div class="modal-content">
+                <p>确定要迁移文件夹吗？此操作将：</p>
+                <ol style="margin-left: 20px; margin-top: 10px;">
+                    <li>移动文件夹到目标位置</li>
+                    <li>在原位置创建符号链接</li>
+                </ol>
+                <div class="modal-path" id="confirmSource"></div>
+                <div style="text-align: center; margin: 10px 0;">➡️</div>
+                <div class="modal-path" id="confirmTarget"></div>
+                <p style="margin-top: 15px; color: #f44336; font-weight: 600;">
+                    ⚠️ 请确保已备份重要数据！
+                </p>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="cancelMigration()">取消</button>
+                <button class="btn btn-danger" onclick="confirmMigration()">确认迁移</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态
+        let pollInterval = null;
+        let pendingMigration = null;
+        let displayedLogCount = 0;
+
+        // 检测是否为增强版（服务器注入 window.__ENHANCED__）
+        function isEnhanced() {
+            return !!window.__ENHANCED__;
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 增强版特殊处理
+            if (isEnhanced()) {
+                document.getElementById('appContainer').classList.add('enhanced');
+                document.getElementById('headerSubtitle').textContent = '支持手动输入路径，操作更便捷';
+            }
+
+            checkServerStatus();
+        });
+
+        // 检查服务器状态
+        async function checkServerStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                if (data.status === 'running') {
+                    updateStatus('idle', '空闲');
+                    addLog('✅ 已连接到服务器', 'success');
+                }
+            } catch (error) {
+                updateStatus('error', '服务器连接失败');
+                addLog('❌ 无法连接到服务器，请确保服务器正在运行', 'error');
+                addLog('错误详情: ' + error.message, 'error');
+            }
+        }
+
+        // 填充示例路径
+        function fillExample(type) {
+            const sourceInput = document.getElementById('sourcePath');
+            const targetInput = document.getElementById('targetPath');
+
+            if (type === 'source') {
+                sourceInput.value = 'C:\\Users\\Administrator\\AppData\\Local\\Temp';
+                showPathPreview('source', sourceInput.value);
+            } else {
+                // 如果源路径已填，自动建议目标路径
+                const source = sourceInput.value.trim();
+                if (source) {
+                    const pathParts = source.replace(/\\/g, '/').split('/');
+                    const folderName = pathParts[pathParts.length - 1];
+                    const targetDrive = source.substring(0, 2).toLowerCase() === 'c:' ? 'D:' : 'C:';
+                    targetInput.value = `${targetDrive}\\MigratedFolders\\${folderName}`;
+                } else {
+                    targetInput.value = 'D:\\MigratedFolders\\Temp';
+                }
+                showPathPreview('target', targetInput.value);
+            }
+        }
+
+        // 显示路径预览
+        function showPathPreview(type, path) {
+            const preview = document.getElementById(type + 'Preview');
+            preview.textContent = `已选择: ${path}`;
+            preview.classList.add('show');
+        }
+
+        // 隐藏路径预览
+        function hidePathPreview(type) {
+            const preview = document.getElementById(type + 'Preview');
+            preview.classList.remove('show');
+        }
+
+        // 开始迁移
+        async function startMigration() {
+            const source = document.getElementById('sourcePath').value.trim();
+            const target = document.getElementById('targetPath').value.trim();
+
+            // 验证输入
+            if (!source) {
+                addLog('❌ 请输入要迁移的文件夹路径（源路径）', 'error');
+                document.getElementById('sourcePath').focus();
+                return;
+            }
+
+            if (!target) {
+                addLog('❌ 请输入迁移目标路径', 'error');
+                document.getElementById('targetPath').focus();
+                return;
+            }
+
+            if (source === target) {
+                addLog('❌ 源路径和目标路径相同', 'error');
+                return;
+            }
+
+            // 路径格式验证
+            if (!/^[A-Za-z]:\\/.test(source)) {
+                addLog('❌ 源路径格式无效，请输入完整的绝对路径（如 C:\\...）', 'error');
+                document.getElementById('sourcePath').focus();
+                return;
+            }
+
+            if (!/^[A-Za-z]:\\/.test(target)) {
+                addLog('❌ 目标路径格式无效，请输入完整的绝对路径（如 D:\\...）', 'error');
+                document.getElementById('targetPath').focus();
+                return;
+            }
+
+            // 存储待确认的迁移信息
+            pendingMigration = { source, target };
+
+            // 显示确认对话框
+            document.getElementById('confirmSource').textContent = source;
+            document.getElementById('confirmTarget').textContent = target;
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        // 取消迁移
+        function cancelMigration() {
+            document.getElementById('confirmModal').classList.remove('show');
+            pendingMigration = null;
+        }
+
+        // 确认迁移
+        async function confirmMigration() {
+            document.getElementById('confirmModal').classList.remove('show');
+
+            if (!pendingMigration) {
+                return;
+            }
+
+            const { source, target } = pendingMigration;
+            pendingMigration = null;
+
+            // 禁用按钮
+            const btn = document.getElementById('migrateBtn');
+            btn.disabled = true;
+            btn.innerHTML = '⏳ 迁移中...';
+
+            // 清空日志并重置计数
+            clearLog();
+            displayedLogCount = 0;
+
+            // 重置进度条
+            resetProgressBar();
+
+            // 更新状态
+            updateStatus('working', '迁移中');
+
+            try {
+                const response = await fetch('/api/migrate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ source, target })
+                });
+
+                const data = await response.json();
+
+                // 显示日志（仅增量追加新日志）
+                if (data.logs) {
+                    data.logs.forEach(log => {
+                        addLog(log.message, log.type);
+                    });
+                    displayedLogCount = data.logs.length;
+                }
+
+                if (data.success) {
+                    updateStatus('working', '迁移中...');
+                    startPolling();
+                } else {
+                    updateStatus('error', '迁移失败');
+                }
+
+            } catch (error) {
+                addLog('❌ 迁移请求失败: ' + error.message, 'error');
+                updateStatus('error', '请求失败');
+            } finally {
+                // 启用按钮
+                btn.disabled = false;
+                btn.innerHTML = '🚀 开始迁移';
+            }
+        }
+
+        // 开始轮询日志和进度
+        function startPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+            }
+
+            // 显示进度条
+            document.getElementById('progressSection').style.display = 'block';
+
+            pollInterval = setInterval(async () => {
+                try {
+                    // 同时获取日志和进度
+                    const [logsResponse, progressResponse] = await Promise.all([
+                        fetch('/api/logs'),
+                        fetch('/api/progress')
+                    ]);
+
+                    const logsData = await logsResponse.json();
+                    const progressData = await progressResponse.json();
+
+                    // 增量追加新日志，避免闪烁
+                    if (logsData.logs && logsData.logs.length > displayedLogCount) {
+                        const newLogs = logsData.logs.slice(displayedLogCount);
+                        newLogs.forEach(log => {
+                            addLog(log.message, log.type);
+                        });
+                        displayedLogCount = logsData.logs.length;
+                    }
+
+                    // 更新进度条
+                    updateProgressBar(progressData);
+
+                    // 只有服务器确认迁移完成才停止轮询
+                    if (!logsData.is_working) {
+                        clearInterval(pollInterval);
+                        pollInterval = null;
+
+                        // 更新最终状态
+                        if (logsData.logs && logsData.logs.length > 0) {
+                            const lastLog = logsData.logs[logsData.logs.length - 1];
+                            if (lastLog.type === 'success') {
+                                updateStatus('success', '迁移完成');
+                            } else {
+                                updateStatus('error', '迁移失败');
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('获取状态失败:', error);
+                }
+            }, 500);  // 更频繁的轮询以获得更流畅的进度更新
+        }
+
+        // 更新进度条
+        function updateProgressBar(data) {
+            const section = document.getElementById('progressSection');
+            const bar = document.getElementById('progressBar');
+            const percent = document.getElementById('progressPercent');
+            const detail = document.getElementById('progressDetail');
+
+            if (data.percent > 0 || data.phase !== '') {
+                section.style.display = 'block';
+                bar.style.width = data.percent + '%';
+                percent.textContent = data.percent.toFixed(1) + '%';
+
+                if (data.current_file) {
+                    detail.textContent = '正在复制: ' + data.current_file;
+                } else if (data.phase === 'linking') {
+                    detail.textContent = '正在创建符号链接...';
+                } else if (data.phase === 'done') {
+                    detail.textContent = '✅ 迁移完成';
+                } else {
+                    detail.textContent = '准备中...';
+                }
+            }
+        }
+
+        // 重置进度条
+        function resetProgressBar() {
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressPercent').textContent = '0%';
+            document.getElementById('progressDetail').textContent = '准备中...';
+        }
+
+        // 添加日志
+        function addLog(message, type = 'info') {
+            const logBox = document.getElementById('logBox');
+            const logMessage = document.createElement('div');
+            logMessage.className = `log-message log-${type}`;
+            logMessage.textContent = message;
+            logBox.appendChild(logMessage);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // 清空日志
+        function clearLog() {
+            const logBox = document.getElementById('logBox');
+            logBox.innerHTML = '';
+        }
+
+        // 更新状态
+        function updateStatus(status, text) {
+            const statusDot = document.getElementById('statusDot');
+            const statusLabel = document.getElementById('statusLabel');
+            const statusText = document.getElementById('statusText');
+
+            statusDot.className = `status-dot ${status}`;
+            statusLabel.textContent = text;
+            statusText.textContent = text;
+        }
+
+        // 输入框实时预览
+        document.getElementById('sourcePath').addEventListener('input', function() {
+            if (this.value.trim()) {
+                showPathPreview('source', this.value.trim());
+                updateResolvedPath();
+            } else {
+                hidePathPreview('source');
+                hideResolvedPath();
+            }
+        });
+
+        document.getElementById('targetPath').addEventListener('input', function() {
+            if (this.value.trim()) {
+                showPathPreview('target', this.value.trim());
+                updateResolvedPath();
+            } else {
+                hidePathPreview('target');
+                hideResolvedPath();
+            }
+        });
+
+        // 更新解析后的目标路径
+        let resolveTimeout = null;
+        async function updateResolvedPath() {
+            const source = document.getElementById('sourcePath').value.trim();
+            const target = document.getElementById('targetPath').value.trim();
+
+            if (!source || !target) {
+                hideResolvedPath();
+                return;
+            }
+
+            // 防抖：300ms 后才请求
+            if (resolveTimeout) {
+                clearTimeout(resolveTimeout);
+            }
+
+            resolveTimeout = setTimeout(async () => {
+                try {
+                    const response = await fetch(`/api/resolve?source=${encodeURIComponent(source)}&target=${encodeURIComponent(target)}`);
+                    const data = await response.json();
+
+                    if (data.resolved && data.resolved !== target) {
+                        showResolvedPath(data.resolved);
+                    } else {
+                        hideResolvedPath();
+                    }
+                } catch (error) {
+                    hideResolvedPath();
+                }
+            }, 300);
+        }
+
+        function showResolvedPath(path) {
+            const el = document.getElementById('resolvedPath');
+            el.innerHTML = `实际迁移目标: <span>${path}</span>`;
+            el.classList.add('show');
+        }
+
+        function hideResolvedPath() {
+            const el = document.getElementById('resolvedPath');
+            el.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
